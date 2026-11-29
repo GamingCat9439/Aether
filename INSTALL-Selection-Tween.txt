@@ -1,0 +1,14 @@
+Aether 1.2.1 — caret and selection movement
+
+Close Aether. Extract this ZIP into your project folder beside package.json.
+Merge folders and replace matching files. If you installed the earlier 1.2.1
+caret update, apply this ZIP over it. This correction uses the same version.
+
+Run npm start (npm ci first on a fresh checkout). In the editor, use Up/Down
+to move the caret, hold Shift while moving, or drag across text to see the
+selection grow and shrink. Settings > Appearance > Interface animations turns
+the effect on or off. The animated preview GIF is optional.
+
+For an installed Windows copy, build with npm run dist on Windows and run
+the new setup executable in dist. A same-version installation needs this
+manual update.

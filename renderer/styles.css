@@ -2255,6 +2255,43 @@ html[data-theme="paper"] .editor-stage {
   scrollbar-width: thin;
 }
 
+#code { caret-animation: manual; }
+.editor-selection-layer {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+.editor-selection-layer i, .editor-selection-layer b {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.editor-selection-layer i {
+  z-index: 1;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+.editor-selection-layer b {
+  height: var(--editor-row-height);
+  background: rgba(var(--accent-rgb), 0.24);
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html[data-motion="on"] #code.paint-selection { caret-color: transparent; }
+  html[data-motion="on"] #code.paint-selection::selection { background: transparent; }
+  .editor-selection-layer.moving i { transition: transform 95ms cubic-bezier(.22,.72,.22,1); }
+  .editor-selection-layer.moving b { transition: left 95ms ease-out, width 95ms ease-out; }
+  #code:focus:not(.caret-active) ~ .editor-selection-layer i {
+    animation: editor-caret-blink 1120ms ease-in-out infinite;
+  }
+}
+@keyframes editor-caret-blink {
+  0%, 32%, 100% { opacity: 1; }
+  60%, 72% { opacity: 0.08; }
+}
+
 /* Keep whitespace and glyph shaping identical to the native input. */
 #code, .editor-highlight, .editor-wrap-measure {
   font-variant-ligatures: none;

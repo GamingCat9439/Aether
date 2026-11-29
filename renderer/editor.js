@@ -32,6 +32,7 @@
       this.measure.setAttribute('aria-hidden', 'true');
       this.scroller.appendChild(this.measure);
       this.completions = new window.InlineCompletions(this);
+      this.selection = new window.EditorSelection(this);
       this.applyOptions();
       this.setValue(this.textarea.value, true);
       this.bind();
@@ -113,8 +114,10 @@
     }
     setValue(value, silent) {
       this.completions.clear();
+      this.selection.reset();
       this.before = null;
       this.textarea.value = value ?? '';
+      this.revision = 0;
       this.snapshot = this.value; // Normalized LF, including on Windows.
       this.model = new window.LuaDocument(this.snapshot);
       this.resetWrap();
@@ -187,6 +190,7 @@
         inserted = value.slice(start, tail);
       }
       if (start !== end || inserted) this.patchWrap(this.model.replace(start, end, inserted));
+      this.revision++;
       this.snapshot = value;
       this.completions.onInput(event);
       this.schedule();
@@ -212,6 +216,7 @@
     }
 
     refresh() {
+      const layoutChanged = this.metricsDirty;
       if (this.metricsDirty) {
         this.metricsDirty = false;
         const css = getComputedStyle(this.textarea);
@@ -227,7 +232,8 @@
       } else this.highlight.style.removeProperty('width');
       const top = t.scrollTop, left = t.scrollLeft;
       const start = t.selectionStart, selected = t.selectionEnd - start;
-      const pos = this.model.locate(start, true);
+      const focusOffset = t.selectionDirection === 'backward' ? start : t.selectionEnd;
+      const pos = this.model.locate(focusOffset, true);
       const first = Math.max(0, this.visibleLine(top - this.padTop) - 2);
       const last = Math.min(this.model.count - 1, this.visibleLine(top + height - this.padTop) + 2);
       // Read layout before changing any painted row or decoration.
@@ -268,12 +274,28 @@
       this.placeholder.classList.toggle('visible', this.snapshot.length === 0);
       this.completions.onSelection();
       this.completions.place(this.nodes.get(pos.line)?.code, pos.column);
+      this.selection.paint(pos, first, last, width, height, layoutChanged);
     }
 
     bind() {
       const t = this.textarea;
       t.addEventListener('beforeinput', () => {
         this.before = { start: t.selectionStart, end: t.selectionEnd };
+      });
+      // Keep the insertion point visible during edits. Removing the class after
+      // a pause starts a fresh fade without measuring text or forcing layout.
+      let blinkTimer;
+      const holdCaret = () => {
+        clearTimeout(blinkTimer);
+        t.classList.add('caret-active');
+        blinkTimer = setTimeout(() => t.classList.remove('caret-active'), 360);
+      };
+      for (const name of ['keydown', 'input', 'selectionchange', 'pointerdown', 'focus']) {
+        t.addEventListener(name, holdCaret);
+      }
+      t.addEventListener('blur', () => {
+        clearTimeout(blinkTimer);
+        t.classList.remove('caret-active');
       });
       t.addEventListener('input', event => this.applyInput(event));
       t.addEventListener('scroll', () => this.schedule(), { passive: true });
